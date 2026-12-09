@@ -41,8 +41,13 @@ def parse_amount(text: str, decimal_sep: str = ".") -> Decimal | None:
     if cleaned is None:
         return None
     s, negative = cleaned
+    thousands = "," if decimal_sep == "." else "."
+    # OCR often misreads the decimal point as the thousands mark ("1,792,724,44").
+    # A final group of exactly 2 digits can never be a thousands group, so it is the decimal part.
+    if re.fullmatch(rf"\d{{1,3}}({re.escape(thousands)}\d{{3}})*{re.escape(thousands)}\d{{2}}", s):
+        s = s[:-3] + decimal_sep + s[-2:]
     d = re.escape(decimal_sep)
-    t = re.escape("," if decimal_sep == "." else ".")
+    t = re.escape(thousands)
     valid = (
         rf"\d{{1,3}}({t}\d{{3}})+({d}\d+)?"  # 1,234,567.89
         rf"|\d+({d}\d+)?"                    # 1234567.89 / 1234
@@ -50,7 +55,7 @@ def parse_amount(text: str, decimal_sep: str = ".") -> Decimal | None:
     )
     if not re.fullmatch(valid, s):
         return None
-    number = Decimal(s.replace("," if decimal_sep == "." else ".", "").replace(decimal_sep, "."))
+    number = Decimal(s.replace(thousands, "").replace(decimal_sep, "."))
     return -number if negative else number
 
 

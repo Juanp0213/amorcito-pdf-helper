@@ -1,0 +1,27 @@
+# Bancolombia - cuenta de ahorros (extracto mensual).
+# Copy this file to add another bank; no code changes needed.
+
+name: bancolombia_ahorros
+description: Bancolombia, cuenta de ahorros
+
+# Words that identify each column in the table header (accents and case are ignored).
+# Column keys: date, description, branch, document, amount, balance
+# (instead of amount, a bank can have separate debit and credit columns).
+columns:
+  date: [FECHA]
+  description: [DESCRIPCION]
+  branch: [SUCURSAL]
+  document: [DCTO, DOCUMENTO]
+  amount: [VALOR]
+  balance: [SALDO]
+
+# Labels in the summary box on page 1 (used for the total checks).
+summary:
+  opening_balance: [SALDO ANTERIOR]
+  total_credits: [TOTAL ABONOS]
+  total_debits: [TOTAL CARGOS]
+  closing_balance: [SALDO ACTUAL]
+
+decimal_separator: auto   # auto | "." | ","
+ocr_languages: spa+eng
+dpi: 300

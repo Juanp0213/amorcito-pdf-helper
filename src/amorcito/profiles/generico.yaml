@@ -1,0 +1,25 @@
+# Generic profile for statements with a ruled table. Used when no specific
+# profile matches better. Header words are broad on purpose.
+
+name: generico
+description: Generic statement with a ruled table
+
+columns:
+  date: [FECHA, FECHA MOVIMIENTO, FECHA TRANSACCION]
+  description: [DESCRIPCION, CONCEPTO, DETALLE, TRANSACCION]
+  branch: [SUCURSAL, OFICINA]
+  document: [DCTO, DOCUMENTO, REFERENCIA, REF]
+  amount: [VALOR, MONTO, IMPORTE]
+  debit: [DEBITO, DEBITOS, CARGO, CARGOS, RETIRO, RETIROS]
+  credit: [CREDITO, CREDITOS, ABONO, ABONOS, DEPOSITO, DEPOSITOS]
+  balance: [SALDO]
+
+summary:
+  opening_balance: [SALDO ANTERIOR, SALDO INICIAL]
+  total_credits: [TOTAL ABONOS, TOTAL CREDITOS]
+  total_debits: [TOTAL CARGOS, TOTAL DEBITOS]
+  closing_balance: [SALDO ACTUAL, SALDO FINAL, NUEVO SALDO]
+
+decimal_separator: auto
+ocr_languages: spa+eng
+dpi: 300

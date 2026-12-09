@@ -51,3 +51,11 @@ def test_column_crops_contain_no_line_pixels(scanned):
 def test_binarize_is_black_and_white(scanned):
     img = binarize(render_page(scanned, 0, DPI).crop((0, 0, 800, 800)))
     assert set(np.unique(np.asarray(img))) <= {0, 255}
+
+
+@pytest.mark.parametrize("page, top", [(0, 150), (1, 30)])
+def test_table_span(scanned, page, top):
+    grid = find_grid(render_page(scanned, page, DPI))
+    t, b = grid.table_span()
+    assert abs(t - top * S) < 8
+    assert abs(b - fs.TABLE_BOTTOM * S) < 8

@@ -15,6 +15,16 @@ LINE_MARGIN = 4  # pixels kept away from a grid line when cropping
 class Grid:
     verticals: list[tuple[int, int]]    # (x_start, x_end) of each vertical line, left to right
     horizontals: list[tuple[int, int]]  # (y_start, y_end) of each horizontal line, top to bottom
+    v_extents: list[tuple[int, int]]    # (y_top, y_bottom) of each vertical line
+
+    def table_span(self) -> tuple[int, int] | None:
+        """Top and bottom of the table: where the inner column separators run."""
+        inner = self.v_extents[1:-1] or self.v_extents
+        if not inner:
+            return None
+        tops = sorted(t for t, _ in inner)
+        bottoms = sorted(b for _, b in inner)
+        return tops[len(tops) // 2], bottoms[len(bottoms) // 2]
 
     def columns(self) -> list[tuple[int, int]]:
         """Inner x-range of each column between two vertical lines."""
@@ -42,15 +52,19 @@ def dark_mask(gray: np.ndarray) -> np.ndarray:
     return gray < t
 
 
-def _longest_runs(mask: np.ndarray) -> np.ndarray:
-    """For each column of `mask`, the longest run of consecutive True values (top to bottom)."""
+def _longest_runs(mask: np.ndarray, with_end: bool = False):
+    """For each column of `mask`, the longest run of consecutive True values (top to bottom),
+    and optionally the row where that run ends."""
     run = np.zeros(mask.shape[1], np.int32)
     best = np.zeros(mask.shape[1], np.int32)
-    for row in mask:
+    end = np.zeros(mask.shape[1], np.int32)
+    for y, row in enumerate(mask):
         run += 1
         run *= row
-        np.maximum(best, run, out=best)
-    return best
+        longer = run > best
+        best[longer] = run[longer]
+        end[longer] = y
+    return (best, end) if with_end else best
 
 
 def _group(indices: np.ndarray) -> list[tuple[int, int]]:
@@ -73,11 +87,15 @@ def find_grid(image: Image.Image, min_v_frac: float = 0.15, min_h_frac: float = 
     h_mask = mask.copy()
     h_mask[:, 1:-1] |= mask[:, :-2] & mask[:, 2:]
     h, w = mask.shape
-    v_runs = _longest_runs(v_mask)
+    v_runs, v_end = _longest_runs(v_mask, with_end=True)
     h_runs = _longest_runs(h_mask.T)
     verticals = _group(np.nonzero(v_runs >= max(min_v_frac * h, 100))[0])
     horizontals = _group(np.nonzero(h_runs >= min_h_frac * w)[0])
-    return Grid(verticals, horizontals)
+    extents = []
+    for a, b in verticals:
+        x = a + int(np.argmax(v_runs[a:b + 1]))
+        extents.append((int(v_end[x] - v_runs[x] + 1), int(v_end[x])))
+    return Grid(verticals, horizontals, extents)
 
 
 def binarize(image: Image.Image) -> Image.Image:

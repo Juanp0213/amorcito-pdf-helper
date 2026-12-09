@@ -49,6 +49,16 @@ def test_invalid_amounts_return_none(text):
     assert parse_amount(text, ".") is None
 
 
+@pytest.mark.parametrize("text, sep, expected", [
+    ("1,792,724,44", ".", D("1792724.44")),   # decimal point misread as comma
+    ("-78,000,00", ".", D("-78000.00")),
+    ("24,76", ".", D("24.76")),
+    ("1.792.724.44", ",", D("1792724.44")),   # same, comma-decimal documents
+])
+def test_misread_decimal_mark_in_last_two_digit_group(text, sep, expected):
+    assert parse_amount(text, sep) == expected
+
+
 def test_wrong_separator_setting_is_rejected_not_guessed():
     # "1,234.56" is not a valid comma-decimal number: must not become 1.23456 or similar.
     assert parse_amount("1,234.56", ",") is None
