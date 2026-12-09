@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amorcito"
+version = "0.1.0"
+description = "Offline bank statement (PDF) to Excel/CSV converter"
+requires-python = ">=3.11"
+# All runtime dependencies are permissively licensed (MIT / BSD / Apache-2.0 / MIT-CMU).
+dependencies = [
+    "pdfplumber>=0.11",   # MIT        - reads embedded text, if a page has any
+    "pypdfium2>=4.30",    # Apache/BSD - renders pages to images
+    "numpy>=1.26",        # BSD        - grid line detection
+    "pillow>=10.0",       # MIT-CMU    - image handling
+    "pytesseract>=0.3.10",# Apache-2.0 - calls the local Tesseract binary
+    "openpyxl>=3.1",      # MIT        - writes .xlsx
+    "pyyaml>=6.0",        # MIT        - bank profiles
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]       # MIT
+
+[project.scripts]
+amorcito = "amorcito.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+amorcito = ["profiles/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+markers = ["slow: long end-to-end OCR runs (deselect with -m 'not slow')"]
