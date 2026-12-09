@@ -74,7 +74,7 @@ def make_statement(n_rows: int = 80, seed: int = 1) -> FakeStatement:
     for i in range(n_rows):
         if rnd.random() < 0.15 and day < 28:
             day += 1
-        if rnd.random() < 0.6:
+        if rnd.random() < 0.6 or balance < 500_000:   # savings account: keep the balance positive
             amount = Decimal(rnd.choice([2000, 3000, 4000, 5500, 8000, 12000, 16000, 115361]))
             if rnd.random() < 0.2:
                 amount += Decimal(rnd.randrange(1, 100)) / 100

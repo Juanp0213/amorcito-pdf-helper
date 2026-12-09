@@ -4,7 +4,6 @@ import pytest
 
 import fake_statement as fs
 from amorcito.balance import AMOUNT_OR_MISSING, BALANCE, SIGN, check_rows
-from amorcito.numbers import parse_amount
 from amorcito.pipeline import extract
 from amorcito.statement import ILEGIBLE, Row, build_statement
 from conftest import needs_tesseract
@@ -59,6 +58,18 @@ def test_wrong_balance_flags_that_balance_not_the_next_row():
     check_rows(rows, D("1000.00"))
     assert issues(rows)[1] == ([BALANCE], ["balance"])
     assert [r.issues for i, r in enumerate(rows) if i != 1] == [[]] * 4
+
+
+def test_same_misread_in_consecutive_balances_is_caught():
+    # OCR misreads the same digit in two balances in a row: the middle row "passes".
+    data = list(CLEAN)
+    data[1] = ("50.00", "959.00")       # true 950.00 (+9)
+    data[2] = ("-25.50", "933.50")      # true 924.50 (+9) -> row 2 alone looks fine
+    rows = rows_from(data)
+    check_rows(rows, D("1000.00"))
+    assert issues(rows)[1] == ([BALANCE], ["balance"])
+    assert issues(rows)[2] == ([BALANCE], ["balance"])
+    assert [r.issues for i, r in enumerate(rows) if i not in (1, 2)] == [[]] * 3
 
 
 def test_wrong_last_balance_uses_closing_balance():

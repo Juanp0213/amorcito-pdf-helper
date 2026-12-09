@@ -16,16 +16,16 @@ Built first for Bancolombia savings-account statements whose pages are images
 
 ```
 PDF -> render each page (pypdfium2, 300 DPI, grayscale)
-    -> find table grid lines (numpy)        -> columns + header band + body + summary area
+    -> find table grid lines (grid.py, numpy) -> columns + header band + body + summary area
     -> identify columns from header words (profile keywords)
     -> read each column:
          page has embedded text?  yes -> words from the PDF text layer (pdfplumber)
                                   no  -> OCR the column strip (Tesseract), with a
                                          character whitelist for number/date columns
     -> line up cells into rows by vertical position
-    -> parse numbers (decimal separator auto-detected per document) and dates
-    -> balance checks (row by row + RESUMEN totals)
-    -> .xlsx + .csv next to the PDF
+    -> parse numbers (decimal separator auto-detected per document) and dates   (statement.py)
+    -> balance checks (row by row + RESUMEN totals)                              (balance.py)
+    -> .xlsx + .csv next to the PDF                                              (export.py)
 ```
 
 Pages are processed in parallel (one process per CPU core).
@@ -46,6 +46,8 @@ interface. Number columns are read with only `0123456789,.-` allowed, dates with
 
 - Accepts `1.234.567,89` and `1,234,567.89`, `.00`, `$`, `COP`, `USD`, leading or trailing
   minus, parentheses, stray spaces, and the OCR mix-ups O/0, l/I/1, S/5.
+- A decimal mark misread as a thousands mark (`1,792,724,44`) is read as the decimal part: a final
+  group of exactly 2 digits can never be a thousands group.
 - Decimal separator: `auto` (vote over every amount in the document) or fixed in the profile.
 - Anything that is not a valid number is kept as raw text and flagged `ilegible`. Never guessed.
 - `Decimal` is used everywhere (no float rounding).
@@ -63,7 +65,7 @@ Each row is compared with the balance printed on the row above, so one misread n
 | Pattern | `Revisar` says | Suspect cell |
 |---|---|---|
 | Only this row fails, amount with the opposite sign would fit | `signo` | Valor |
-| Rows *i* and *i+1* fail, and `balance[i-1] + amount[i] + amount[i+1] = balance[i+1]` | `saldo` | Saldo of row *i* |
+| Row *i* fails, the next failure is row *j*, and `balance[i-1] + amount[i] + … + amount[j] = balance[j]` | `saldo` | Saldo of rows *i … j-1* (covers the same digit misread in several consecutive balances) |
 | Only this row fails | `valor o fila faltante` | Valor |
 | A number could not be read | `ilegible` | that cell |
 
@@ -104,7 +106,14 @@ automatically, or one can be forced with `--profile`.
 
 The `opencv-python(-headless)` wheels bundle FFmpeg libraries, which are LGPL. Everything this tool
 needs from OpenCV (grayscale, thresholding, finding straight grid lines) is a few lines of numpy, so
-OpenCV was dropped. Deskewing is not implemented: the target PDFs are clean, straight page images.
+OpenCV was dropped. Deskewing and denoising are not implemented: the target PDFs are clean, straight
+page images. Crops are binarized (Otsu threshold) before OCR.
+
+## Validation so far
+
+- Synthetic 65-page image-only statement (3,889 rows): about 75 s on 4 cores. In test runs, every
+  number misread by OCR was flagged; no wrong number went unflagged.
+- The user's sample page: header and RESUMEN recognized, all 33 rows extracted and balanced.
 
 ## Not done yet
 

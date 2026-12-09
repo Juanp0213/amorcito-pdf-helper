@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from amorcito.grid import LINE_MARGIN, binarize, find_grid
-from amorcito.ocr.base import NUMBER, TEXT, Line
+from amorcito.ocr.base import TEXT, Line
 from amorcito.pages import Word, render_page, text_layer_words
 from amorcito.profiles import COLUMN_KINDS, Profile, normalize
 

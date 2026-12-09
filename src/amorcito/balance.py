@@ -4,8 +4,10 @@ Row check: balance printed on the previous row + amount = balance printed on thi
 Each row is compared with the *printed* balance above it, so one misread never cascades,
 and the pattern of failures points at the wrong cell:
 
+- row i fails, the next failure is row j, and
+  prev[i] + amount[i] + ... + amount[j] = balance[j]               -> "saldo" on rows i..j-1
+  (one balance misread, or the same digit misread in several consecutive balances)
 - only row i fails, and the amount with the opposite sign fits   -> "signo"  (Valor)
-- rows i and i+1 fail, and prev + amount[i] + amount[i+1] fits   -> "saldo"  (Saldo of row i)
 - only row i fails                                               -> "valor o fila faltante" (Valor)
 """
 
@@ -45,13 +47,13 @@ def check_rows(rows: list[Row], opening: Decimal | None, closing: Decimal | None
     while i < n:
         if ok[i] is False:
             r, p = rows[i], prevs[i]
-            nxt = rows[i + 1] if i + 1 < n else None
-            if (nxt is not None and ok[i + 1] is False and nxt.amount is not None
-                    and nxt.balance is not None and _eq(p + r.amount + nxt.amount, nxt.balance)):
-                r.flag(BALANCE, "balance")  # row i+1 is correct: its failure came from this balance
-                i += 2
+            j = _misread_balances_until(rows, ok, prevs, i)
+            if j is not None:
+                for k in range(i, j):   # balances i..j-1 are off; row j itself is correct
+                    rows[k].flag(BALANCE, "balance")
+                i = j + 1
                 continue
-            if nxt is None and closing is not None and _eq(p + r.amount, closing):
+            if i == n - 1 and closing is not None and _eq(p + r.amount, closing):
                 r.flag(BALANCE, "balance")
             elif _eq(p - r.amount, r.balance):
                 r.flag(SIGN, "amount")
@@ -59,6 +61,19 @@ def check_rows(rows: list[Row], opening: Decimal | None, closing: Decimal | None
                 r.flag(AMOUNT_OR_MISSING, "amount")
         i += 1
     return sum(1 for x in ok if x)
+
+
+def _misread_balances_until(rows, ok, prevs, i, max_span=6) -> int | None:
+    """If the balances of rows i..j-1 are misread (amounts fine), rows i and j fail and the rows
+    in between pass. Then prev[i] + amounts i..j equals balance j. Returns j, or None."""
+    total = prevs[i] + rows[i].amount
+    for j in range(i + 1, min(i + 1 + max_span, len(rows))):
+        if rows[j].amount is None or rows[j].balance is None or ok[j] is None:
+            return None
+        total += rows[j].amount
+        if ok[j] is False:
+            return j if _eq(total, rows[j].balance) else None
+    return None
 
 
 def _fmt(x: Decimal | None) -> str:

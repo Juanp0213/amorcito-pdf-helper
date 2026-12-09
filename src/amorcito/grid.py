@@ -30,10 +30,6 @@ class Grid:
         """Inner x-range of each column between two vertical lines."""
         return [(a[1] + LINE_MARGIN, b[0] - LINE_MARGIN) for a, b in zip(self.verticals, self.verticals[1:])]
 
-    def bands(self) -> list[tuple[int, int]]:
-        """Inner y-range between consecutive horizontal lines."""
-        return [(a[1] + LINE_MARGIN, b[0] - LINE_MARGIN) for a, b in zip(self.horizontals, self.horizontals[1:])]
-
 
 def otsu_threshold(gray: np.ndarray) -> int:
     hist = np.bincount(gray.ravel(), minlength=256).astype(np.float64)
