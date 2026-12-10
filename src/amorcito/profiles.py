@@ -37,6 +37,9 @@ class Profile:
     decimal_separator: str = "auto"
     ocr_languages: str = "spa+eng"
     dpi: int = 300
+    # Known OCR misreads in descriptions, e.g. {"PAGO OR": "PAGO QR"}. Whole phrases only;
+    # numbers are never touched.
+    description_fixes: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self):
         unknown = set(self.columns) - set(COLUMN_KINDS)
@@ -44,6 +47,11 @@ class Profile:
             raise ValueError(f"Profile '{self.name}': unknown column keys {sorted(unknown)}")
         if self.decimal_separator not in ("auto", ".", ","):
             raise ValueError(f"Profile '{self.name}': decimal_separator must be auto, '.' or ','")
+
+    def fix_description(self, text: str) -> str:
+        for wrong, right in (self.description_fixes or {}).items():
+            text = re.sub(rf"(?<![\w]){re.escape(wrong)}(?![\w])", lambda _: right, text)
+        return text
 
     def match_header(self, header_texts: list[str]) -> list[str | None]:
         """Map each header cell text to a column key (or None if it matches nothing)."""

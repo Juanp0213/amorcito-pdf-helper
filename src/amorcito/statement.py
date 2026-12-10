@@ -91,7 +91,8 @@ def build_statement(extraction: Extraction) -> Statement:
     for raw in raw_rows:
         date_text = _text(raw, "date")
         date = parse_date(date_text)
-        row = Row(page=raw.page, date=date or date_text, description=_text(raw, "description"),
+        row = Row(page=raw.page, date=date or date_text,
+                  description=profile.fix_description(_text(raw, "description")),
                   branch=_text(raw, "branch"), document=_text(raw, "document"))
         if date is None:
             row.flag(ILEGIBLE, "date")

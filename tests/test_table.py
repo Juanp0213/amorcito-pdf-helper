@@ -121,3 +121,18 @@ def test_scanned_pdf_ocr_end_to_end(tmp_path):
     assert summary["closing_balance"] == st.rows[-1].balance
     assert summary["total_credits"] == st.total_credits
     assert summary["total_debits"] == st.total_debits
+
+
+# ---------------------------------------------------------------- description fixes
+
+def test_description_fixes_whole_phrases_only():
+    p = load_profile("bancolombia_ahorros")
+    assert p.fix_description("PAGO OR ANA PRUEBA") == "PAGO QR ANA PRUEBA"
+    assert p.fix_description("PAGO 0R LUIS") == "PAGO QR LUIS"
+    assert p.fix_description("PAGO ORTIZ") == "PAGO ORTIZ"            # not a whole phrase
+    assert p.fix_description("REPAGO OR X") == "REPAGO OR X"
+    assert p.fix_description("PAGO QR ANA") == "PAGO QR ANA"
+
+
+def test_profile_without_fixes_leaves_text_alone():
+    assert Profile(name="x", columns={}).fix_description("PAGO OR") == "PAGO OR"

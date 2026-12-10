@@ -22,6 +22,13 @@ summary:
   total_debits: [TOTAL CARGOS]
   closing_balance: [SALDO ACTUAL]
 
+# Known OCR misreads in descriptions (whole phrases, case-sensitive). In this font Q and O
+# look almost the same, so "PAGO QR" is often read as "PAGO OR". Add more as you find them.
+# Only descriptions are changed; numbers never are.
+description_fixes:
+  "PAGO OR": "PAGO QR"
+  "PAGO 0R": "PAGO QR"
+
 decimal_separator: auto   # auto | "." | ","
 ocr_languages: spa+eng
 dpi: 300

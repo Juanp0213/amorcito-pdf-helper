@@ -52,6 +52,19 @@ interface. Number columns are read with only `0123456789,.-` allowed, dates with
 - Anything that is not a valid number is kept as raw text and flagged `ilegible`. Never guessed.
 - `Decimal` is used everywhere (no float rounding).
 
+### Descriptions
+
+Not verifiable. In the Bancolombia font Q and O differ only by a small tail, and no Tesseract setting
+fixed it (tested on the sample: 200/240/300/450 DPI, grayscale vs. black/white, spa/eng/spa+eng,
+user words, page modes; 300 DPI black/white was best and keeps numbers error-free). Recurring
+misreads are fixed by an explicit per-profile list, `description_fixes` (whole phrases, case-sensitive),
+e.g. `PAGO OR` -> `PAGO QR`. With it, the sample read 27/27.
+
+### Image input
+
+PNG, JPG and TIFF (multi-page TIFF = several pages). Images are scaled to the width of a letter page
+at the profile DPI, so OCR sees text at the same size as with PDFs.
+
 ### Dates
 
 Kept exactly as printed (e.g. `1/08`). No year is added. Only checked to be a valid day/month.

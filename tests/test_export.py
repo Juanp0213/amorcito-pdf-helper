@@ -87,3 +87,20 @@ def test_main_rejects_non_pdf(tmp_path, capsys):
     f = tmp_path / "nota.txt"
     f.write_text("x")
     assert main([str(f), "--no-pause"]) == 1
+
+
+def test_main_accepts_images(tmp_path):
+    from conftest import tesseract_available
+    if not tesseract_available():
+        pytest.skip("Tesseract is not installed")
+    import pypdfium2 as pdfium
+    st = fs.make_statement(40, seed=13)
+    pdf = fs.write_digital_pdf(st, tmp_path / "d.pdf")
+    doc = pdfium.PdfDocument(str(pdf))
+    doc[0].render(scale=200 / 72, grayscale=True).to_pil().convert("L").save(tmp_path / "captura.png")
+    doc.close()
+    assert main([str(tmp_path / "captura.png"), "--no-pause", "--workers", "1"]) == 0
+    ws = load_workbook(tmp_path / "captura.xlsx")["Movimientos"]
+    values = [(r[0], D(str(r[4])), D(str(r[7]))) for r in ws.iter_rows(min_row=2, values_only=True)]
+    expected = [(r.date, r.amount, r.balance) for r in st.rows[:len(values)]]
+    assert len(values) > 30 and values == expected

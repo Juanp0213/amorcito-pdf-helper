@@ -1,6 +1,6 @@
 # amorcito-pdf-helper
 
-Converts bank statement PDFs into Excel (`.xlsx`) and CSV, **100% offline**.
+Converts bank statement PDFs (or page images: PNG, JPG, TIFF) into Excel (`.xlsx`) and CSV, **100% offline**.
 Built for statements whose pages are images (text you cannot select), such as
 Bancolombia savings-account statements. Pages that do contain text are read directly, without OCR.
 
@@ -34,7 +34,9 @@ compared with the **printed** balance above it, so one misread never affects the
 total cargos, last balance = saldo actual).
 
 Not checked automatically: descriptions (nothing to compare them against). OCR gets them right
-in the vast majority of rows, but a letter can occasionally be wrong.
+in the vast majority of rows, but a letter can occasionally be wrong. Misreads that keep coming
+back (for example `PAGO OR` instead of `PAGO QR`, because Q and O look alike in the bank's font)
+are corrected by a list in the bank profile (`description_fixes`). You can add your own.
 
 > **CSV note:** the CSV uses `;` and comma decimals so Spanish-language Excel opens it correctly.
 > Excel may turn `1/08` into a date when opening a CSV. Use the `.xlsx` as the main file.
@@ -67,6 +69,9 @@ These downloads happen once, during installation. The program itself never uses 
 
 - **Double-click `amorcito.bat`**. A window asks for the PDF. Choose it and wait (about 1 minute for 60 pages).
 - Or **drag the PDF onto `amorcito.bat`**.
+- Images work too (PNG, JPG, TIFF; a multi-page TIFF is read as several pages). Use them when you
+  only have an image: a screenshot is not more accurate than the PDF it came from. Capture the full
+  page width; the image is scaled as if it were a whole page.
 - Or from PowerShell:
   ```bash
   .venv\Scripts\python -m amorcito "C:\ruta\extracto.pdf"
@@ -83,7 +88,8 @@ Describe *where* and *what*, not the values. For example: "page 12, 3rd row: Sal
 ## Adding another bank
 
 Copy `src/amorcito/profiles/bancolombia_ahorros.yaml`, rename it, and edit the header words
-(`columns`), the summary labels (`summary`) and, if needed, `decimal_separator`. The program
+(`columns`), the summary labels (`summary`), known description misreads (`description_fixes`) and,
+if needed, `decimal_separator`. The program
 picks the profile whose column headers match the statement. No code changes are needed, as long as the statement has a ruled table (lines between
 columns).
 

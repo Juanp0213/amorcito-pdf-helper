@@ -41,3 +41,26 @@ def test_private_tempdir_is_removed_even_on_error():
             saved = d
             raise RuntimeError("boom")
     assert not saved.exists()
+
+
+def _page_images(pdf, dpi=200):
+    import pypdfium2 as pdfium
+    doc = pdfium.PdfDocument(str(pdf))
+    try:
+        return [doc[i].render(scale=dpi / 72, grayscale=True).to_pil().convert("L") for i in range(len(doc))]
+    finally:
+        doc.close()
+
+
+def test_image_files_are_pages(pdfs, tmp_path):
+    from amorcito.pages import is_image
+    imgs = _page_images(pdfs[1])
+    png = tmp_path / "p.png"
+    imgs[0].save(png)
+    tif = tmp_path / "all.tiff"
+    imgs[0].save(tif, save_all=True, append_images=imgs[1:])
+    assert is_image(png) and is_image(tif)
+    assert page_count(png) == 1 and page_count(tif) == len(imgs)
+    assert text_layer_words(png, 0) is None
+    page = render_page(tif, 1, dpi=300)
+    assert page.mode == "L" and page.width == 2550   # scaled to a letter page at 300 DPI

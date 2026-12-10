@@ -1,4 +1,4 @@
-"""Console app: convert bank statement PDFs to Excel/CSV.
+"""Console app: convert bank statement PDFs (or images: PNG, JPG, TIFF) to Excel/CSV.
 
 Usage:
   - Double-click (or run with no arguments): a window asks for the PDF file(s).
@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 from amorcito import netguard
+from amorcito.pages import SUPPORTED_SUFFIXES
 
 
 def pick_files() -> list[str]:
@@ -26,8 +27,9 @@ def pick_files() -> list[str]:
         root = tk.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
-        files = filedialog.askopenfilenames(title="Seleccione el extracto (PDF)",
-                                            filetypes=[("PDF", "*.pdf"), ("Todos", "*.*")])
+        files = filedialog.askopenfilenames(title="Seleccione el extracto (PDF o imagen)",
+                                            filetypes=[("PDF o imagen", "*.pdf *.png *.jpg *.jpeg *.tif *.tiff"),
+                                                       ("Todos", "*.*")])
         root.destroy()
         return list(files)
     except Exception:  # no tkinter or no display
@@ -86,8 +88,8 @@ def main(argv=None) -> int:
     failures = 0
     for name in files:
         pdf = Path(name)
-        if not pdf.is_file() or pdf.suffix.lower() != ".pdf":
-            print(f"\nNo es un archivo PDF válido: {pdf.name}")
+        if not pdf.is_file() or pdf.suffix.lower() not in SUPPORTED_SUFFIXES:
+            print(f"\nNo es un PDF ni una imagen (PNG, JPG, TIFF): {pdf.name}")
             failures += 1
             continue
         try:
@@ -97,6 +99,8 @@ def main(argv=None) -> int:
             msg = str(e) if isinstance(e, (ExtractionError, RuntimeError)) else type(e).__name__
             if type(e).__name__ == "PdfiumError":
                 msg = "No se pudo abrir el PDF (¿está dañado o protegido con contraseña?)"
+            elif type(e).__name__ == "UnidentifiedImageError":
+                msg = "No se pudo abrir la imagen (¿está dañada?)"
             print(f"\n  Error con {pdf.name}: {msg}")
             failures += 1
 
